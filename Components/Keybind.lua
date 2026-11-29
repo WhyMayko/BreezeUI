@@ -308,6 +308,9 @@ function Keybind:Set(vk)
         self.BadgeText.Text = badgeStr
     end
     self:SetPosition(self.Position, self.Size)
+    if not self.Standalone and self.Parent and self.Parent.SetPosition and self.Parent.Position and self.Parent.Size then
+        self.Parent:SetPosition(self.Parent.Position, self.Parent.Size)
+    end
 
     local lib = self.Section and self.Section.Env
     if lib and lib.Options and rawget(lib.Options, self.Id) == self then
@@ -561,6 +564,9 @@ function Keybind:SetTitle(title)
     self.Text = tostring(title or "")
     if self.Position and self.Size then
         self:SetPosition(self.Position, self.Size)
+    if not self.Standalone and self.Parent and self.Parent.SetPosition and self.Parent.Position and self.Parent.Size then
+        self.Parent:SetPosition(self.Parent.Position, self.Parent.Size)
+    end
     elseif self.Label then
         self.Label.Text = self.Text
     end
@@ -570,6 +576,9 @@ function Keybind:SetDesc(desc)
     self.Desc = desc ~= nil and tostring(desc) or ""
     if self.Position and self.Size then
         self:SetPosition(self.Position, self.Size)
+    if not self.Standalone and self.Parent and self.Parent.SetPosition and self.Parent.Position and self.Parent.Size then
+        self.Parent:SetPosition(self.Parent.Position, self.Parent.Size)
+    end
     elseif self.DescLabel then
         self.DescLabel.Text = self.Desc
     end

@@ -97,8 +97,9 @@ local function traverse_control(tbl, fn, visited)
     visited[tbl] = true
     for k, v in pairs(tbl) do
         if not skip_clip_keys[k] and (type(v) == "table" or type(v) == "userdata") then
-            if v.Position ~= nil and v.Visible ~= nil then
-                if not visited[v] then
+            local entry = MetaModule.Get(v)
+            if (type(v) == "userdata") or (entry and entry.Kind ~= nil) then
+                if v.Position ~= nil and v.Visible ~= nil and not visited[v] then
                     visited[v] = true
                     fn(v)
                 end
