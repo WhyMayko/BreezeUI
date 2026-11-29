@@ -1167,16 +1167,15 @@ function Window:UpdateTheme(newTheme, skipLayout)
     end
 
     for _, tag in ipairs(self.Tags or {}) do
+        if tag.Border then
+            tag.Border.Color = borderCol
+        end
         if not tag.CustomColor then
-            local isLight = (self.Theme == "Light")
             if tag.Bg then
-                tag.Bg.Color = isLight and Color3.fromRGB(52, 52, 58) or ThemeModule.Resolve(t, str_ctrl_bg)
-            end
-            if tag.Border then
-                tag.Border.Color = isLight and Color3.fromRGB(72, 72, 80) or borderCol
+                tag.Bg.Color = ThemeModule.Resolve(t, str_ctrl_bg)
             end
             if tag.Text then
-                tag.Text.Color = isLight and Color3.fromRGB(245, 245, 250) or textCol
+                tag.Text.Color = textCol
             end
         end
     end
@@ -1242,8 +1241,7 @@ function Window:Tag(tagConfig)
     local tagX = px + relX
     local tagY = py + relY
 
-    local isLight = (self.Theme == "Light")
-    local tagBgCol = cfg.Color or (isLight and Color3.fromRGB(52, 52, 58) or ThemeModule.Get(str_ctrl_bg))
+    local tagBgCol = cfg.Color or ThemeModule.Get(str_ctrl_bg)
     local bg = pool:Get("Square")
     bg.Position = Vector2.new(tagX, tagY)
     bg.Size = Vector2.new(tagW, tagH)
@@ -1259,7 +1257,7 @@ function Window:Tag(tagConfig)
         border = pool:Get("Square")
         border.Position = Vector2.new(tagX, tagY)
         border.Size = Vector2.new(tagW, tagH)
-        border.Color = isLight and Color3.fromRGB(72, 72, 80) or ThemeModule.Get(str_win_border)
+        border.Color = ThemeModule.Get(str_win_border)
         border.Filled = false
         border.Thickness = 1
         border.Corner = 11
@@ -1274,7 +1272,7 @@ function Window:Tag(tagConfig)
     txt.Font = fontUI
     txt.Outline = false
     txt.Size = 12
-    txt.Color = isLight and Color3.fromRGB(245, 245, 250) or ThemeModule.Get(str_txt_title)
+    txt.Color = cfg.TextColor or (cfg.Color and Color3.fromRGB(255, 255, 255) or ThemeModule.Get(str_txt_title))
     txt.ZIndex = 6
     txt.Visible = self.Visible
     self:_register(txt)
@@ -1288,9 +1286,10 @@ function Window:Tag(tagConfig)
         ico.Transparency = 0.9
         ico.Visible = self.Visible
         self:_register(ico)
+        local forceLight = (cfg.Color ~= nil) and (not IconsModule.IsCustom(cfg.Icon))
         IconsModule.Get(cfg.Icon, function(pngData)
             if ico and pngData then ico.Data = pngData end
-        end)
+        end, forceLight, true)
     end
 
     table.insert(self.Tags, {

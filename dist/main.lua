@@ -5521,6 +5521,20 @@ local function is_blacklisted(blacklist, vk)
     return false
 end
 
+local function make_badge_border(pool, sec, pos, size, vis)
+    local b = pool:Get("Square")
+    b.Position = pos
+    b.Size = size
+    b.Color = ThemeModule.Get("Control.Border")
+    b.Filled = false
+    b.Thickness = 1
+    b.Corner = 5
+    b.ZIndex = 5
+    b.Visible = vis
+    if sec and sec._register then sec:_register(b) end
+    return b
+end
+
 function Keybind.new(parent, id, config)
     local cfg = config or {}
     local isStandalone = parent ~= nil and parent.AllocateControlSlot ~= nil
@@ -5636,6 +5650,7 @@ function Keybind.new(parent, id, config)
             bg.Visible = self.Visible
             self.BadgeBg = bg
             sec:_register(bg)
+            self.BadgeBorder = make_badge_border(pool, sec, bg.Position, bg.Size, self.Visible)
 
             local txt = pool:Get("Text")
             txt.Text = badgeStr
@@ -5682,6 +5697,7 @@ function Keybind.new(parent, id, config)
                 sec:_register(bg)
                 sec:_register(txt)
             end
+            self.BadgeBorder = make_badge_border(pool, sec, self.Position, self.Size, self.Visible)
         end
     end
 
@@ -5745,6 +5761,10 @@ function Keybind:SetPosition(pos, size)
             self.BadgeBg.Position = Vector2.new(bx, by)
             self.BadgeBg.Size = Vector2.new(badgeW, badgeH)
         end
+        if self.BadgeBorder then
+            self.BadgeBorder.Position = Vector2.new(bx, by)
+            self.BadgeBorder.Size = Vector2.new(badgeW, badgeH)
+        end
         self:_centerBadgeText(bx, by, badgeW, badgeH)
     else
         local bx = pos.X
@@ -5760,6 +5780,10 @@ function Keybind:SetPosition(pos, size)
             self.BadgeBg.Position = Vector2.new(bx, by)
             self.BadgeBg.Size = Vector2.new(badgeW, badgeH)
         end
+        if self.BadgeBorder then
+            self.BadgeBorder.Position = Vector2.new(bx, by)
+            self.BadgeBorder.Size = Vector2.new(badgeW, badgeH)
+        end
         self:_centerBadgeText(bx, by, badgeW, badgeH)
     end
 end
@@ -5770,6 +5794,7 @@ function Keybind:SetVisible(vis)
     if self.Label then self.Label.Visible = vis end
     if self.DescLabel then self.DescLabel.Visible = vis end
     if self.BadgeBg then self.BadgeBg.Visible = vis end
+    if self.BadgeBorder then self.BadgeBorder.Visible = vis end
     if self.BadgeText then self.BadgeText.Visible = vis end
     if not vis and self.ModeMenuOpen then
         self:CloseModeMenu()
@@ -5786,6 +5811,9 @@ function Keybind:Set(vk)
     local badgeW = math.max(40, MetricsModule.Measure(badgeStr, 11) + 14)
     if self.BadgeBg then
         self.BadgeBg.Size = Vector2.new(badgeW, 22)
+    end
+    if self.BadgeBorder then
+        self.BadgeBorder.Size = Vector2.new(badgeW, 22)
     end
     if self.BadgeText then
         self.BadgeText.Text = badgeStr
@@ -7016,6 +7044,18 @@ function Dropdown.new(section, id, config)
         self.Box = box
         section:_register(box)
 
+        local boxBorder = pool:Get("Square")
+        boxBorder.Position = Vector2.new(boxX, boxY)
+        boxBorder.Size = Vector2.new(boxW, boxH)
+        boxBorder.Color = ThemeModule.Get("Control.Border")
+        boxBorder.Filled = false
+        boxBorder.Thickness = 1
+        boxBorder.Corner = 6
+        boxBorder.ZIndex = 5
+        boxBorder.Visible = section.Visible
+        self.BoxBorder = boxBorder
+        section:_register(boxBorder)
+
         -- 4. Value Badge
         local badge = pool:Get("Text")
         local dispText = format_display(self.Value, self.Multi)
@@ -7070,6 +7110,10 @@ function Dropdown:SetPosition(pos, size)
     if self.Box then
         self.Box.Position = Vector2.new(boxX, boxY)
         self.Box.Size = Vector2.new(boxW, boxH)
+    end
+    if self.BoxBorder then
+        self.BoxBorder.Position = Vector2.new(boxX, boxY)
+        self.BoxBorder.Size = Vector2.new(boxW, boxH)
     end
 
     if self.ValueBadge then
@@ -7573,6 +7617,7 @@ function Dropdown:SetVisible(vis)
     self.Visible = vis
     if self.RowBg then self.RowBg.Visible = vis end
     if self.Box then self.Box.Visible = vis end
+    if self.BoxBorder then self.BoxBorder.Visible = vis end
     if self.Label then self.Label.Visible = vis end
     if self.ValueBadge then self.ValueBadge.Visible = vis end
     if self.Arrow then self.Arrow.Visible = vis end
@@ -11790,15 +11835,18 @@ function Tab:UpdateTheme(t)
                 end
             end
             if ctrl.Box then ctrl.Box.Color = ctrlBg end
-            if ctrl.BoxBorder then ctrl.BoxBorder.Color = ctrl.Focused and accentBlue or borderCol end
+            local ctrlBorder = ThemeModule.Resolve(t, "Control.Border")
+            if ctrl.BoxBorder then ctrl.BoxBorder.Color = ctrl.Focused and accentBlue or ctrlBorder end
             if ctrl.ValueBadge then ctrl.ValueBadge.Color = txtSub end
             if ctrl.Badge then ctrl.Badge.Color = txtSub end
             if ctrl.ValueText then ctrl.ValueText.Color = txtSub end
             if ctrl.BadgeBg then ctrl.BadgeBg.Color = ctrlBg end
+            if ctrl.BadgeBorder then ctrl.BadgeBorder.Color = ctrlBorder end
             if ctrl.BadgeText and not ctrl.Capturing then ctrl.BadgeText.Color = txtSub end
             if ctrl.KeyPicker then
                 local kp = ctrl.KeyPicker
                 if kp.BadgeBg then kp.BadgeBg.Color = ctrlBg end
+                if kp.BadgeBorder then kp.BadgeBorder.Color = ctrlBorder end
                 if kp.BadgeText and not kp.Capturing then kp.BadgeText.Color = txtSub end
                 if kp.ModeMenu then
                     if kp.ModeMenu.Bg then kp.ModeMenu.Bg.Color = cardBg end
@@ -14299,16 +14347,15 @@ function Window:UpdateTheme(newTheme, skipLayout)
     end
 
     for _, tag in ipairs(self.Tags or {}) do
+        if tag.Border then
+            tag.Border.Color = borderCol
+        end
         if not tag.CustomColor then
-            local isLight = (self.Theme == "Light")
             if tag.Bg then
-                tag.Bg.Color = isLight and Color3.fromRGB(52, 52, 58) or ThemeModule.Resolve(t, str_ctrl_bg)
-            end
-            if tag.Border then
-                tag.Border.Color = isLight and Color3.fromRGB(72, 72, 80) or borderCol
+                tag.Bg.Color = ThemeModule.Resolve(t, str_ctrl_bg)
             end
             if tag.Text then
-                tag.Text.Color = isLight and Color3.fromRGB(245, 245, 250) or textCol
+                tag.Text.Color = textCol
             end
         end
     end
@@ -14374,8 +14421,7 @@ function Window:Tag(tagConfig)
     local tagX = px + relX
     local tagY = py + relY
 
-    local isLight = (self.Theme == "Light")
-    local tagBgCol = cfg.Color or (isLight and Color3.fromRGB(52, 52, 58) or ThemeModule.Get(str_ctrl_bg))
+    local tagBgCol = cfg.Color or ThemeModule.Get(str_ctrl_bg)
     local bg = pool:Get("Square")
     bg.Position = Vector2.new(tagX, tagY)
     bg.Size = Vector2.new(tagW, tagH)
@@ -14391,7 +14437,7 @@ function Window:Tag(tagConfig)
         border = pool:Get("Square")
         border.Position = Vector2.new(tagX, tagY)
         border.Size = Vector2.new(tagW, tagH)
-        border.Color = isLight and Color3.fromRGB(72, 72, 80) or ThemeModule.Get(str_win_border)
+        border.Color = ThemeModule.Get(str_win_border)
         border.Filled = false
         border.Thickness = 1
         border.Corner = 11
@@ -14406,7 +14452,7 @@ function Window:Tag(tagConfig)
     txt.Font = fontUI
     txt.Outline = false
     txt.Size = 12
-    txt.Color = isLight and Color3.fromRGB(245, 245, 250) or ThemeModule.Get(str_txt_title)
+    txt.Color = cfg.TextColor or (cfg.Color and Color3.fromRGB(255, 255, 255) or ThemeModule.Get(str_txt_title))
     txt.ZIndex = 6
     txt.Visible = self.Visible
     self:_register(txt)
@@ -14420,9 +14466,10 @@ function Window:Tag(tagConfig)
         ico.Transparency = 0.9
         ico.Visible = self.Visible
         self:_register(ico)
+        local forceLight = (cfg.Color ~= nil) and (not IconsModule.IsCustom(cfg.Icon))
         IconsModule.Get(cfg.Icon, function(pngData)
             if ico and pngData then ico.Data = pngData end
-        end)
+        end, forceLight, true)
     end
 
     table.insert(self.Tags, {

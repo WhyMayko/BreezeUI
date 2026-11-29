@@ -38,6 +38,20 @@ local function is_blacklisted(blacklist, vk)
     return false
 end
 
+local function make_badge_border(pool, sec, pos, size, vis)
+    local b = pool:Get("Square")
+    b.Position = pos
+    b.Size = size
+    b.Color = ThemeModule.Get("Control.Border")
+    b.Filled = false
+    b.Thickness = 1
+    b.Corner = 5
+    b.ZIndex = 5
+    b.Visible = vis
+    if sec and sec._register then sec:_register(b) end
+    return b
+end
+
 function Keybind.new(parent, id, config)
     local cfg = config or {}
     local isStandalone = parent ~= nil and parent.AllocateControlSlot ~= nil
@@ -153,6 +167,7 @@ function Keybind.new(parent, id, config)
             bg.Visible = self.Visible
             self.BadgeBg = bg
             sec:_register(bg)
+            self.BadgeBorder = make_badge_border(pool, sec, bg.Position, bg.Size, self.Visible)
 
             local txt = pool:Get("Text")
             txt.Text = badgeStr
@@ -199,6 +214,7 @@ function Keybind.new(parent, id, config)
                 sec:_register(bg)
                 sec:_register(txt)
             end
+            self.BadgeBorder = make_badge_border(pool, sec, self.Position, self.Size, self.Visible)
         end
     end
 
@@ -262,6 +278,10 @@ function Keybind:SetPosition(pos, size)
             self.BadgeBg.Position = Vector2.new(bx, by)
             self.BadgeBg.Size = Vector2.new(badgeW, badgeH)
         end
+        if self.BadgeBorder then
+            self.BadgeBorder.Position = Vector2.new(bx, by)
+            self.BadgeBorder.Size = Vector2.new(badgeW, badgeH)
+        end
         self:_centerBadgeText(bx, by, badgeW, badgeH)
     else
         local bx = pos.X
@@ -277,6 +297,10 @@ function Keybind:SetPosition(pos, size)
             self.BadgeBg.Position = Vector2.new(bx, by)
             self.BadgeBg.Size = Vector2.new(badgeW, badgeH)
         end
+        if self.BadgeBorder then
+            self.BadgeBorder.Position = Vector2.new(bx, by)
+            self.BadgeBorder.Size = Vector2.new(badgeW, badgeH)
+        end
         self:_centerBadgeText(bx, by, badgeW, badgeH)
     end
 end
@@ -287,6 +311,7 @@ function Keybind:SetVisible(vis)
     if self.Label then self.Label.Visible = vis end
     if self.DescLabel then self.DescLabel.Visible = vis end
     if self.BadgeBg then self.BadgeBg.Visible = vis end
+    if self.BadgeBorder then self.BadgeBorder.Visible = vis end
     if self.BadgeText then self.BadgeText.Visible = vis end
     if not vis and self.ModeMenuOpen then
         self:CloseModeMenu()
@@ -303,6 +328,9 @@ function Keybind:Set(vk)
     local badgeW = math.max(40, MetricsModule.Measure(badgeStr, 11) + 14)
     if self.BadgeBg then
         self.BadgeBg.Size = Vector2.new(badgeW, 22)
+    end
+    if self.BadgeBorder then
+        self.BadgeBorder.Size = Vector2.new(badgeW, 22)
     end
     if self.BadgeText then
         self.BadgeText.Text = badgeStr

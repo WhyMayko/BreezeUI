@@ -160,6 +160,18 @@ function Dropdown.new(section, id, config)
         self.Box = box
         section:_register(box)
 
+        local boxBorder = pool:Get("Square")
+        boxBorder.Position = Vector2.new(boxX, boxY)
+        boxBorder.Size = Vector2.new(boxW, boxH)
+        boxBorder.Color = ThemeModule.Get("Control.Border")
+        boxBorder.Filled = false
+        boxBorder.Thickness = 1
+        boxBorder.Corner = 6
+        boxBorder.ZIndex = 5
+        boxBorder.Visible = section.Visible
+        self.BoxBorder = boxBorder
+        section:_register(boxBorder)
+
         -- 4. Value Badge
         local badge = pool:Get("Text")
         local dispText = format_display(self.Value, self.Multi)
@@ -214,6 +226,10 @@ function Dropdown:SetPosition(pos, size)
     if self.Box then
         self.Box.Position = Vector2.new(boxX, boxY)
         self.Box.Size = Vector2.new(boxW, boxH)
+    end
+    if self.BoxBorder then
+        self.BoxBorder.Position = Vector2.new(boxX, boxY)
+        self.BoxBorder.Size = Vector2.new(boxW, boxH)
     end
 
     if self.ValueBadge then
@@ -717,6 +733,7 @@ function Dropdown:SetVisible(vis)
     self.Visible = vis
     if self.RowBg then self.RowBg.Visible = vis end
     if self.Box then self.Box.Visible = vis end
+    if self.BoxBorder then self.BoxBorder.Visible = vis end
     if self.Label then self.Label.Visible = vis end
     if self.ValueBadge then self.ValueBadge.Visible = vis end
     if self.Arrow then self.Arrow.Visible = vis end

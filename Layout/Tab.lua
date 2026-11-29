@@ -590,15 +590,18 @@ function Tab:UpdateTheme(t)
                 end
             end
             if ctrl.Box then ctrl.Box.Color = ctrlBg end
-            if ctrl.BoxBorder then ctrl.BoxBorder.Color = ctrl.Focused and accentBlue or borderCol end
+            local ctrlBorder = ThemeModule.Resolve(t, "Control.Border")
+            if ctrl.BoxBorder then ctrl.BoxBorder.Color = ctrl.Focused and accentBlue or ctrlBorder end
             if ctrl.ValueBadge then ctrl.ValueBadge.Color = txtSub end
             if ctrl.Badge then ctrl.Badge.Color = txtSub end
             if ctrl.ValueText then ctrl.ValueText.Color = txtSub end
             if ctrl.BadgeBg then ctrl.BadgeBg.Color = ctrlBg end
+            if ctrl.BadgeBorder then ctrl.BadgeBorder.Color = ctrlBorder end
             if ctrl.BadgeText and not ctrl.Capturing then ctrl.BadgeText.Color = txtSub end
             if ctrl.KeyPicker then
                 local kp = ctrl.KeyPicker
                 if kp.BadgeBg then kp.BadgeBg.Color = ctrlBg end
+                if kp.BadgeBorder then kp.BadgeBorder.Color = ctrlBorder end
                 if kp.BadgeText and not kp.Capturing then kp.BadgeText.Color = txtSub end
                 if kp.ModeMenu then
                     if kp.ModeMenu.Bg then kp.ModeMenu.Bg.Color = cardBg end
