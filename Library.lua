@@ -2122,7 +2122,7 @@ function Drag:Update(mousePos, isMouseDown)
         else
             local delta = mousePos - self.DragStart
             local targetPos = self.StartPos + delta
-            local clamped = Clamping.ClampAndSnap(targetPos, win.Size)
+            local clamped = win.ClampAndSnap and win:ClampAndSnap(targetPos, win.Size) or Clamping.ClampAndSnap(targetPos, win.Size, nil, 0)
             win:SetPosition(clamped)
             return true
         end
@@ -11877,6 +11877,7 @@ local PoolModule = Pool or PoolModule
 local MetricsModule = Metrics or MetricsModule
 local ThemeModule = Theme or ThemeModule
 local AnimationsModule = Animations or AnimationsModule
+local IconsModule = Icons or IconsModule
 
 local ProfileCard = {}
 ProfileCard.__index = ProfileCard
@@ -11950,7 +11951,11 @@ function ProfileCard.new(sidebar, config)
         PopHandle = nil,
         PopDivider = nil,
         PopTagBg = nil,
+        PopTagIcon = nil,
         PopTagText = nil,
+        _tagIconData = nil,
+        _lastTagIconName = nil,
+        _lastPopTagData = nil,
         PopRows = {},
     }, ProfileCard)
 
@@ -12058,6 +12063,13 @@ function ProfileCard:_initDrawings()
     self.PopTagBg = pTagBg
     self:_reg(pTagBg)
 
+    local pTagIco = pool:Get("Image")
+    pTagIco.Size = Vector2.new(11, 11)
+    pTagIco.ZIndex = 32
+    pTagIco.Visible = false
+    self.PopTagIcon = pTagIco
+    self:_reg(pTagIco)
+
     local pTagTxt = pool:Get("Text")
     pTagTxt.Size = 10
     pTagTxt.ZIndex = 32
@@ -12073,7 +12085,26 @@ function ProfileCard:_initDrawings()
     self:_reg(pDiv)
 
     self:_rebuildRows()
+    self:_syncTagIcon()
     self:UpdateTheme(ThemeModule.GetCurrent())
+end
+
+function ProfileCard:_syncTagIcon()
+    local tagCfg = self:_getTagConfig()
+    local iconName = tagCfg and tagCfg.Icon or nil
+    if iconName == self._lastTagIconName then return end
+    self._lastTagIconName = iconName
+    self._tagIconData = nil
+    if iconName and iconName ~= "" then
+        local isCustom = IconsModule.IsCustom and IconsModule.IsCustom(iconName)
+        local got = IconsModule.Get(iconName, function(png)
+            self._tagIconData = png
+            self:UpdateLayout()
+        end, not isCustom, true)
+        if got then
+            self._tagIconData = got
+        end
+    end
 end
 
 function ProfileCard:_buildRowSpecs()
@@ -12168,6 +12199,7 @@ function ProfileCard:SetProfile(opts)
     if opts.Callback ~= nil then self.Callback = opts.Callback end
     if self.Enabled then
         self:_rebuildRows()
+        self:_syncTagIcon()
         self:UpdateTheme(ThemeModule.GetCurrent())
         self:UpdateLayout()
     else
@@ -12258,7 +12290,8 @@ function ProfileCard:UpdateLayout()
 
     local tagStr = tagCfg and tostring(tagCfg.Text) or ""
     local tagTextW = tagCfg and MetricsModule.Measure(tagStr, 10) or 0
-    local tagW = tagCfg and math.max(36, tagTextW + 14) or 0
+    local hasTagIcon = tagCfg and tagCfg.Icon ~= nil and tagCfg.Icon ~= "" and self._tagIconData ~= nil
+    local tagW = tagCfg and math.max(36, tagTextW + (hasTagIcon and 28 or 14)) or 0
     local pTextW = math.max(40, pw - (tagCfg and (tagW + 28) or 20))
 
     self.PopName.Text = MetricsModule.Fit(self.DisplayName, pTextW, 13)
@@ -12281,12 +12314,27 @@ function ProfileCard:UpdateLayout()
         self.PopTagBg.Transparency = anim
         self.PopTagBg.Visible = popVis
 
+        if hasTagIcon and self.PopTagIcon then
+            if self._lastPopTagData ~= self._tagIconData then
+                self.PopTagIcon.Data = self._tagIconData
+                self._lastPopTagData = self._tagIconData
+            end
+            self.PopTagIcon.Position = Vector2.new(tx + 6, ty + 3)
+            self.PopTagIcon.Size = Vector2.new(11, 11)
+            self.PopTagIcon.Transparency = anim
+            self.PopTagIcon.Visible = popVis
+            ax = tx + 20
+        elseif self.PopTagIcon then
+            self.PopTagIcon.Visible = false
+        end
+
         self.PopTagText.Text = tagStr
         self.PopTagText.Position = Vector2.new(ax, ay)
         self.PopTagText.Transparency = anim
         self.PopTagText.Visible = popVis
     else
         self.PopTagBg.Visible = false
+        if self.PopTagIcon then self.PopTagIcon.Visible = false end
         self.PopTagText.Visible = false
     end
 
@@ -12343,6 +12391,9 @@ function ProfileCard:UpdateTheme(t)
     local tagCfg = self:_getTagConfig()
     self.PopTagBg.Color = (tagCfg and tagCfg.Color) or accentCol
     self.PopTagText.Color = (tagCfg and tagCfg.TextColor) or Color3.fromRGB(255, 255, 255)
+    if self.PopTagIcon then
+        self.PopTagIcon.Color = (tagCfg and tagCfg.TextColor) or Color3.fromRGB(255, 255, 255)
+    end
 
     for _, r in ipairs(self.PopRows) do
         r.LabelDraw.Color = mutedCol
@@ -13122,8 +13173,8 @@ function Window.new(config)
     local minSize = config.MinSize or Vector2.new(460, 320)
     local rawSize = config.Size or Vector2.new(640, 460)
     local maxSize = config.MaxSize or Vector2.new(960, 680)
-    local safeMaxX = math.max(minSize.X, math.min(maxSize.X, vp.X - 24))
-    local safeMaxY = math.max(minSize.Y, math.min(maxSize.Y, vp.Y - 48))
+    local safeMaxX = math.max(minSize.X, math.min(maxSize.X, vp.X))
+    local safeMaxY = math.max(minSize.Y, math.min(maxSize.Y, vp.Y))
 
     local resolvedSize = Vector2.new(
         math.clamp(rawSize.X, minSize.X, safeMaxX),
@@ -13132,8 +13183,8 @@ function Window.new(config)
 
     local initialPos = config.Position
     if not initialPos then
-        local cx = math.max(12, math.floor((vp.X - resolvedSize.X) * 0.5))
-        local cy = math.max(36, math.floor((vp.Y - resolvedSize.Y) * 0.5))
+        local cx = math.max(0, math.floor((vp.X - resolvedSize.X) * 0.5))
+        local cy = math.max(0, math.floor((vp.Y - resolvedSize.Y) * 0.5))
         initialPos = Vector2.new(cx, cy)
     end
 
@@ -13696,8 +13747,8 @@ function Window:SetSize(newSize, ignoreMaxClamp)
     local vp = ClampingModule.GetViewportSize()
     local minW = self.MinSize.X
     local minH = self.MinSize.Y
-    local capW = ignoreMaxClamp and (vp.X - 24) or math.min(self.MaxSize.X, vp.X - 16)
-    local capH = ignoreMaxClamp and (vp.Y - 64) or math.min(self.MaxSize.Y, vp.Y - 40)
+    local capW = ignoreMaxClamp and (vp.X - 24) or math.min(self.MaxSize.X, vp.X)
+    local capH = ignoreMaxClamp and (vp.Y - 64) or math.min(self.MaxSize.Y, vp.Y)
     local maxW = math.max(minW, capW)
     local maxH = math.max(minH, capH)
 
@@ -13742,11 +13793,10 @@ function Window:SetSize(newSize, ignoreMaxClamp)
 
     -- Keep window safely clamped inside screen bounds after resize (no magnetic snap on resize/restore)
     if not self.IsMaximized and not ignoreMaxClamp then
-        local topInset = ClampingModule.DefaultTopInset
         local maxX = math.max(0, vp.X - self.Size.X)
-        local maxY = math.max(topInset, vp.Y - self.Size.Y)
+        local maxY = math.max(0, vp.Y - self.Size.Y)
         local safeX = math.clamp(self.Position.X, 0, maxX)
-        local safeY = math.clamp(self.Position.Y, topInset, maxY)
+        local safeY = math.clamp(self.Position.Y, 0, maxY)
         if safeX ~= self.Position.X or safeY ~= self.Position.Y then
             self:SetPosition(Vector2.new(safeX, safeY))
             return
@@ -13971,8 +14021,8 @@ end
 
 function Window:SetToTheCenter()
     local vp = ClampingModule.GetViewportSize()
-    local cx = math.max(12, math.floor((vp.X - self.Size.X) * 0.5))
-    local cy = math.max(36, math.floor((vp.Y - self.Size.Y) * 0.5))
+    local cx = math.max(0, math.floor((vp.X - self.Size.X) * 0.5))
+    local cy = math.max(0, math.floor((vp.Y - self.Size.Y) * 0.5))
     self:SetPosition(Vector2.new(cx, cy))
 end
 
@@ -14410,7 +14460,7 @@ function Window:CanInteract(widgetId)
 end
 
 function Window:ClampAndSnap(pos, size, customViewport, customInsetTop)
-    return ClampingModule.ClampAndSnap(pos, size or self.Size, customViewport, customInsetTop)
+    return ClampingModule.ClampAndSnap(pos, size or self.Size, customViewport, customInsetTop ~= nil and customInsetTop or 0)
 end
 
 -- ============================================================================

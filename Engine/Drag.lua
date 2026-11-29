@@ -63,7 +63,7 @@ function Drag:Update(mousePos, isMouseDown)
         else
             local delta = mousePos - self.DragStart
             local targetPos = self.StartPos + delta
-            local clamped = Clamping.ClampAndSnap(targetPos, win.Size)
+            local clamped = win.ClampAndSnap and win:ClampAndSnap(targetPos, win.Size) or Clamping.ClampAndSnap(targetPos, win.Size, nil, 0)
             win:SetPosition(clamped)
             return true
         end

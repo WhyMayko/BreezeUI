@@ -9,7 +9,7 @@ Pass `Profile` in `CreateWindow` or update later via `Window:SetProfile(opts)`:
 ```lua
 Profile = {
     Enabled = true,
-    Tag = { Text = "Breeze" }, -- omits Color to follow active theme accent
+    Tag = { Text = "Breeze", Icon = "shield" }, -- omits Color to follow active theme accent
     ShowDate = true,
     ShowTime = true,
     ShowUptime = true,
@@ -24,7 +24,7 @@ Profile = {
 | Option | Default | Description |
 |---|---|---|
 | `Enabled` | `true` | Pass `Profile = false` or `Enabled = false` to hide. |
-| `Tag` | `nil` | Optional pill (`"Text"` or `{ Text = "...", Color = Color3, TextColor = Color3 }`). Omit `Color` to match theme accent. |
+| `Tag` | `nil` | Optional pill (`"Text"` or `{ Text = "...", Icon = "shield", Color = Color3, TextColor = Color3 }`). Omit `Color` to match theme accent. |
 | `ShowDate` | `true` | Current local date (`DD/MM/YYYY`), updated 1/sec. |
 | `ShowTime` | `true` | Current local time (`HH:MM:SS`), updated 1/sec. |
 | `ShowUptime` | `true` | Script session uptime (`HH:MM:SS`), updated 1/sec. |
