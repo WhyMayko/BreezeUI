@@ -29,8 +29,8 @@ Group:AddSlider("FOV", {
     Default = 120,
     Min = 20,
     Max = 400,
-    Rounding = 0,
-    Suffix = "px",
+    Precision = 0,
+    Step = 1,
     Callback = function(v) end,
 })
 ```
@@ -43,8 +43,8 @@ Group:AddDropdown("TargetPart", {
     Values = { "Head", "UpperTorso", "HumanoidRootPart" },
     Default = "Head",
     Multi = false,
-    Searchable = false,
-    SpecialType = nil,      -- "Player" auto-populates server players
+    Search = false,         -- or SearchBarEnabled = false
+    SpecialType = nil,      -- "Player" | "Team" auto-populates server list
     Callback = function(v) end,
 })
 ```

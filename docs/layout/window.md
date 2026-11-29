@@ -12,7 +12,7 @@ local Window = Library:CreateWindow({
     Theme = "Dark",
     SidebarWidth = 190,
     Draggable = true,
-    CanResize = true,
+    Resizable = true,
     BlockRobloxInput = true,      -- locks game input while UI is open & Roblox is focused
     Profile = { ... },            -- see layout/profile-card.md
 })
