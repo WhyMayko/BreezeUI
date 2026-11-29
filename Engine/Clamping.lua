@@ -4,6 +4,7 @@
 local Clamping = {
     DefaultSnapThreshold = 16,
     DefaultTopInset = 36,
+    DefaultEdgeMargin = 8,
 }
 
 function Clamping.GetViewportSize(customViewport)
@@ -18,15 +19,16 @@ function Clamping.GetViewportSize(customViewport)
     return Vector2.new(800, 600)
 end
 
-function Clamping.ClampAndSnap(pos, size, customViewport, customInsetTop)
+function Clamping.ClampAndSnap(pos, size, customViewport, customInsetTop, customEdgeMargin)
     local vp = Clamping.GetViewportSize(customViewport)
-    local topInset = customInsetTop or Clamping.DefaultTopInset
+    local margin = customEdgeMargin ~= nil and customEdgeMargin or 0
+    local topInset = customInsetTop ~= nil and customInsetTop or Clamping.DefaultTopInset
     local snap = Clamping.DefaultSnapThreshold
 
-    local minX = 0
-    local maxX = math.max(0, vp.X - size.X)
-    local minY = topInset
-    local maxY = math.max(minY, vp.Y - size.Y)
+    local minX = margin
+    local maxX = math.max(minX, vp.X - size.X - margin)
+    local minY = math.max(topInset, margin)
+    local maxY = math.max(minY, vp.Y - size.Y - margin)
 
     local targetX = pos.X
     local targetY = pos.Y

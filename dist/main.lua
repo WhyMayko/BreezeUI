@@ -1979,6 +1979,7 @@ ClampingModule = (function()
 local Clamping = {
     DefaultSnapThreshold = 16,
     DefaultTopInset = 36,
+    DefaultEdgeMargin = 8,
 }
 
 function Clamping.GetViewportSize(customViewport)
@@ -1993,15 +1994,16 @@ function Clamping.GetViewportSize(customViewport)
     return Vector2.new(800, 600)
 end
 
-function Clamping.ClampAndSnap(pos, size, customViewport, customInsetTop)
+function Clamping.ClampAndSnap(pos, size, customViewport, customInsetTop, customEdgeMargin)
     local vp = Clamping.GetViewportSize(customViewport)
-    local topInset = customInsetTop or Clamping.DefaultTopInset
+    local margin = customEdgeMargin ~= nil and customEdgeMargin or 0
+    local topInset = customInsetTop ~= nil and customInsetTop or Clamping.DefaultTopInset
     local snap = Clamping.DefaultSnapThreshold
 
-    local minX = 0
-    local maxX = math.max(0, vp.X - size.X)
-    local minY = topInset
-    local maxY = math.max(minY, vp.Y - size.Y)
+    local minX = margin
+    local maxX = math.max(minX, vp.X - size.X - margin)
+    local minY = math.max(topInset, margin)
+    local maxY = math.max(minY, vp.Y - size.Y - margin)
 
     local targetX = pos.X
     local targetY = pos.Y
@@ -13228,11 +13230,12 @@ function Window.new(config)
     assert(config.Title ~= nil and tostring(config.Title) ~= "", "Window config.Title is required!")
 
     local vp = ClampingModule.GetViewportSize()
+    local edgeMargin = ClampingModule.DefaultEdgeMargin
     local minSize = config.MinSize or Vector2.new(460, 320)
     local rawSize = config.Size or Vector2.new(640, 460)
     local maxSize = config.MaxSize or Vector2.new(960, 680)
-    local safeMaxX = math.max(minSize.X, math.min(maxSize.X, vp.X))
-    local safeMaxY = math.max(minSize.Y, math.min(maxSize.Y, vp.Y))
+    local safeMaxX = math.max(minSize.X, math.min(maxSize.X, vp.X - edgeMargin * 2))
+    local safeMaxY = math.max(minSize.Y, math.min(maxSize.Y, vp.Y - edgeMargin * 2))
 
     local resolvedSize = Vector2.new(
         math.clamp(rawSize.X, minSize.X, safeMaxX),
@@ -13241,8 +13244,8 @@ function Window.new(config)
 
     local initialPos = config.Position
     if not initialPos then
-        local cx = math.max(0, math.floor((vp.X - resolvedSize.X) * 0.5))
-        local cy = math.max(0, math.floor((vp.Y - resolvedSize.Y) * 0.5))
+        local cx = math.max(edgeMargin, math.floor((vp.X - resolvedSize.X) * 0.5))
+        local cy = math.max(edgeMargin, math.floor((vp.Y - resolvedSize.Y) * 0.5))
         initialPos = Vector2.new(cx, cy)
     end
 
@@ -13803,10 +13806,11 @@ end
 
 function Window:SetSize(newSize, ignoreMaxClamp)
     local vp = ClampingModule.GetViewportSize()
+    local edgeMargin = ClampingModule.DefaultEdgeMargin
     local minW = self.MinSize.X
     local minH = self.MinSize.Y
-    local capW = ignoreMaxClamp and (vp.X - 24) or math.min(self.MaxSize.X, vp.X)
-    local capH = ignoreMaxClamp and (vp.Y - 64) or math.min(self.MaxSize.Y, vp.Y)
+    local capW = ignoreMaxClamp and (vp.X - 24) or math.min(self.MaxSize.X, vp.X - edgeMargin * 2)
+    local capH = ignoreMaxClamp and (vp.Y - 64) or math.min(self.MaxSize.Y, vp.Y - edgeMargin * 2)
     local maxW = math.max(minW, capW)
     local maxH = math.max(minH, capH)
 
@@ -13851,10 +13855,10 @@ function Window:SetSize(newSize, ignoreMaxClamp)
 
     -- Keep window safely clamped inside screen bounds after resize (no magnetic snap on resize/restore)
     if not self.IsMaximized and not ignoreMaxClamp then
-        local maxX = math.max(0, vp.X - self.Size.X)
-        local maxY = math.max(0, vp.Y - self.Size.Y)
-        local safeX = math.clamp(self.Position.X, 0, maxX)
-        local safeY = math.clamp(self.Position.Y, 0, maxY)
+        local maxX = math.max(edgeMargin, vp.X - self.Size.X - edgeMargin)
+        local maxY = math.max(edgeMargin, vp.Y - self.Size.Y - edgeMargin)
+        local safeX = math.clamp(self.Position.X, edgeMargin, maxX)
+        local safeY = math.clamp(self.Position.Y, edgeMargin, maxY)
         if safeX ~= self.Position.X or safeY ~= self.Position.Y then
             self:SetPosition(Vector2.new(safeX, safeY))
             return
@@ -14079,8 +14083,9 @@ end
 
 function Window:SetToTheCenter()
     local vp = ClampingModule.GetViewportSize()
-    local cx = math.max(0, math.floor((vp.X - self.Size.X) * 0.5))
-    local cy = math.max(0, math.floor((vp.Y - self.Size.Y) * 0.5))
+    local edgeMargin = ClampingModule.DefaultEdgeMargin
+    local cx = math.max(edgeMargin, math.floor((vp.X - self.Size.X) * 0.5))
+    local cy = math.max(edgeMargin, math.floor((vp.Y - self.Size.Y) * 0.5))
     self:SetPosition(Vector2.new(cx, cy))
 end
 
@@ -14517,7 +14522,7 @@ function Window:CanInteract(widgetId)
 end
 
 function Window:ClampAndSnap(pos, size, customViewport, customInsetTop)
-    return ClampingModule.ClampAndSnap(pos, size or self.Size, customViewport, customInsetTop ~= nil and customInsetTop or 0)
+    return ClampingModule.ClampAndSnap(pos, size or self.Size, customViewport, customInsetTop ~= nil and customInsetTop or 0, ClampingModule.DefaultEdgeMargin)
 end
 
 -- ============================================================================
