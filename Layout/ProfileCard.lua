@@ -224,7 +224,7 @@ function ProfileCard:_syncTagIcon()
     self._lastTagIconName = iconName
     self._tagIconData = nil
     if iconName and iconName ~= "" then
-        local isCustom = IconsModule.IsCustom and IconsModule.IsCustom(iconName)
+        local isCustom = IconsModule.IsCustom(iconName)
         local got = IconsModule.Get(iconName, function(png)
             self._tagIconData = png
             self:UpdateLayout()
