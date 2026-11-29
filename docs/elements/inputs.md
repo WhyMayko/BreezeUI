@@ -64,7 +64,9 @@ Group:AddInput("ConfigName", {
 
 ## Standalone Keybind & Colorpicker
 
+`AddKeyPicker` chains inline onto a `Toggle`; `AddKeybind` and `AddColorPicker` are called directly on the `Section` / `Group`:
+
 ```lua
 Group:AddKeybind("MenuKey", { Text = "Menu Key", Default = "F1", Mode = "Toggle" })
-tog:AddColorPicker("ESPColor", { Default = Color3.fromRGB(0, 145, 255), Transparency = 0 })
+Group:AddColorPicker("ESPColor", { Title = "ESP Color", Default = Color3.fromRGB(0, 145, 255), Transparency = 0 })
 ```
